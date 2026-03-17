@@ -1,20 +1,143 @@
 @import "tailwindcss";
 
+@plugin "tailwindcss-animate";
+
 :root {
 	color-scheme: light dark;
+	--radius: 0.875rem;
+
 	--lilac-surface: #f7f3e7;
+	--lilac-card: color-mix(in oklab, white 74%, #f0e8dc 26%);
+	--lilac-card-muted: color-mix(in oklab, white 48%, #e9dece 52%);
 	--lilac-elevated: rgba(255, 255, 255, 0.7);
 	--lilac-ink: #352049;
-	--lilac-ink-muted: rgba(53, 32, 73, 0.62);
+	--lilac-ink-muted: rgba(53, 32, 73, 0.66);
+	--lilac-border: color-mix(in oklab, #352049 18%, transparent);
+	--lilac-border-strong: color-mix(in oklab, #352049 32%, transparent);
+	--lilac-brand-primary: #1f3055;
+	--lilac-brand-primary-foreground: #f7f3e7;
+	--lilac-direction-primary: #5f43be;
+	--lilac-direction-secondary: #2f6dd8;
+
+	--background: var(--lilac-surface);
+	--foreground: var(--lilac-ink);
+	--card: var(--lilac-card);
+	--card-foreground: var(--lilac-ink);
+	--popover: var(--lilac-card);
+	--popover-foreground: var(--lilac-ink);
+	--primary: var(--lilac-brand-primary);
+	--primary-foreground: var(--lilac-brand-primary-foreground);
+	--secondary: var(--lilac-elevated);
+	--secondary-foreground: var(--lilac-ink);
+	--muted: var(--lilac-card-muted);
+	--muted-foreground: var(--lilac-ink-muted);
+	--accent: color-mix(in oklab, var(--lilac-card-muted) 74%, white 26%);
+	--accent-foreground: var(--lilac-ink);
+	--destructive: #b42318;
+	--destructive-foreground: #fff7f5;
+	--border: var(--lilac-border);
+	--input: var(--lilac-border-strong);
+	--ring: color-mix(in oklab, var(--lilac-direction-secondary) 62%, white 38%);
+	--chart-1: #2f6dd8;
+	--chart-2: #5f43be;
+	--chart-3: #6c3db5;
+	--chart-4: #cb7f11;
+	--chart-5: #bf1e69;
+	--sidebar: var(--lilac-card);
+	--sidebar-foreground: var(--lilac-ink);
+	--sidebar-primary: var(--lilac-brand-primary);
+	--sidebar-primary-foreground: var(--lilac-brand-primary-foreground);
+	--sidebar-accent: var(--lilac-card-muted);
+	--sidebar-accent-foreground: var(--lilac-ink);
+	--sidebar-border: var(--lilac-border);
+	--sidebar-ring: var(--ring);
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
 		--lilac-surface: #120c1e;
-		--lilac-elevated: rgba(255, 255, 255, 0.08);
+		--lilac-card: color-mix(in oklab, #21162f 70%, #110a1b 30%);
+		--lilac-card-muted: color-mix(in oklab, #2b1f3b 60%, #120a1d 40%);
+		--lilac-elevated: rgba(255, 255, 255, 0.1);
 		--lilac-ink: #f6f1ff;
-		--lilac-ink-muted: rgba(246, 241, 255, 0.64);
+		--lilac-ink-muted: rgba(246, 241, 255, 0.72);
+		--lilac-border: color-mix(in oklab, #f6f1ff 22%, transparent);
+		--lilac-border-strong: color-mix(in oklab, #f6f1ff 36%, transparent);
+		--lilac-brand-primary: #5d47af;
+		--lilac-brand-primary-foreground: #f8f4ff;
+		--lilac-direction-primary: #8b71e6;
+		--lilac-direction-secondary: #7caeff;
+
+		--background: var(--lilac-surface);
+		--foreground: var(--lilac-ink);
+		--card: var(--lilac-card);
+		--card-foreground: var(--lilac-ink);
+		--popover: var(--lilac-card);
+		--popover-foreground: var(--lilac-ink);
+		--primary: var(--lilac-brand-primary);
+		--primary-foreground: var(--lilac-brand-primary-foreground);
+		--secondary: var(--lilac-elevated);
+		--secondary-foreground: var(--lilac-ink);
+		--muted: var(--lilac-card-muted);
+		--muted-foreground: var(--lilac-ink-muted);
+		--accent: color-mix(in oklab, var(--lilac-card-muted) 72%, #2e2142 28%);
+		--accent-foreground: var(--lilac-ink);
+		--destructive: #ff6b6b;
+		--destructive-foreground: #2b0505;
+		--border: var(--lilac-border);
+		--input: var(--lilac-border-strong);
+		--ring: color-mix(in oklab, var(--lilac-direction-secondary) 62%, white 38%);
+		--sidebar: var(--lilac-card);
+		--sidebar-foreground: var(--lilac-ink);
+		--sidebar-primary: var(--lilac-brand-primary);
+		--sidebar-primary-foreground: var(--lilac-brand-primary-foreground);
+		--sidebar-accent: var(--lilac-card-muted);
+		--sidebar-accent-foreground: var(--lilac-ink);
+		--sidebar-border: var(--lilac-border);
+		--sidebar-ring: var(--ring);
 	}
+}
+
+@theme inline {
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-3xl: calc(var(--radius) + 12px);
+	--radius-4xl: calc(var(--radius) + 16px);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
 }
 
 *,
@@ -23,118 +146,27 @@
 	box-sizing: border-box;
 }
 
+html,
+body {
+	width: 100%;
+	min-height: 100%;
+}
+
 body {
 	margin: 0;
 	font-family:
 		"SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	background: var(--lilac-surface);
 	color: var(--lilac-ink);
-	overflow: hidden;
-	overscroll-behavior: none;
+	overflow-x: hidden;
+	overscroll-behavior-y: contain;
 	touch-action: manipulation;
 }
 
-html,
-body {
-	height: 100%;
-}
-
-/* Branded range slider */
-.lilac-range {
-	--lilac-range-progress: 50%;
-	-webkit-appearance: none;
-	appearance: none;
-	width: 100%;
-	height: 0.75rem;
-	padding: 0;
-	border-radius: 9999px;
-	border: 1px solid rgba(255, 255, 255, 0.22);
-	background-color: rgba(53, 32, 73, 0.14);
-	background-image: linear-gradient(
-		90deg,
-		var(--lilac-ink) 0 var(--lilac-range-progress),
-		rgba(53, 32, 73, 0.14) var(--lilac-range-progress) 101%
-	);
-	background-repeat: no-repeat;
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-	cursor: pointer;
-}
-
-.lilac-range::-webkit-slider-runnable-track {
-	height: 0.75rem;
-	border-radius: 9999px;
-	background: transparent;
-	border: none;
-}
-
-.lilac-range:focus-visible {
-	outline: 2px solid rgba(206, 190, 255, 0.9);
-	outline-offset: 3px;
-}
-
-.lilac-range::-webkit-slider-thumb {
-	-webkit-appearance: none;
-	appearance: none;
-	width: 1.5rem;
-	height: 1.5rem;
-	border-radius: 9999px;
-	background: rgba(255, 255, 255, 0.95);
-	border: 1px solid rgba(255, 255, 255, 0.35);
-	box-shadow:
-		0 10px 20px rgba(0, 0, 0, 0.22),
-		0 2px 0 rgba(255, 255, 255, 0.25);
-}
-
-.lilac-range::-moz-range-thumb {
-	width: 1.5rem;
-	height: 1.5rem;
-	border-radius: 9999px;
-	background: rgba(255, 255, 255, 0.95);
-	border: 1px solid rgba(255, 255, 255, 0.35);
-	box-shadow:
-		0 10px 20px rgba(0, 0, 0, 0.22),
-		0 2px 0 rgba(255, 255, 255, 0.25);
-}
-
-.lilac-range::-moz-range-track {
-	height: 0.75rem;
-	border-radius: 9999px;
-	background: transparent;
-}
-
-@media (prefers-color-scheme: dark) {
-	.lilac-range {
-		border: 1px solid rgba(255, 255, 255, 0.18);
-		background-color: rgba(255, 255, 255, 0.14);
-		background-image: linear-gradient(
-			90deg,
-			var(--lilac-ink) 0 var(--lilac-range-progress),
-			rgba(255, 255, 255, 0.14) var(--lilac-range-progress) 101%
-		);
-		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-	}
-
-	.lilac-range:focus-visible {
-		outline: 2px solid rgba(206, 190, 255, 0.55);
-	}
-
-	.lilac-range::-webkit-slider-thumb,
-	.lilac-range::-moz-range-thumb {
-		border: 1px solid rgba(255, 255, 255, 0.22);
-		box-shadow:
-			0 12px 26px rgba(0, 0, 0, 0.5),
-			0 2px 0 rgba(255, 255, 255, 0.12);
-	}
-}
-
-/* Removes native number steppers for a cleaner, more "app-like" feel */
-.lilac-number::-webkit-outer-spin-button,
-.lilac-number::-webkit-inner-spin-button {
-	-webkit-appearance: none;
-	margin: 0;
-}
-
-.lilac-number {
-	-moz-appearance: textfield;
-	appearance: textfield;
+input,
+textarea,
+select,
+button {
+	font: inherit;
+	color: inherit;
 }
