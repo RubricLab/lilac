@@ -1,49 +1,40 @@
-# Create Rubric App
+# Lilac
 
-This project is bootstrapped with [`create-rubric-app`](https://github.com/RubricLab/create-rubric-app).
+Live speech translation with one setting and no conversational machinery.
 
-## Getting Started
+Lilac streams microphone audio over WebRTC to OpenAI's dedicated
+`gpt-realtime-translate` endpoint. The translated transcript is the primary UI; the
+source-language transcript sits quietly underneath it.
 
-### 1. Install dependencies
+Ukrainian text uses a specialized path because it is not a native output of the realtime
+translation model. Lilac requests Russian from the realtime session, then converts a small
+rolling draft into Ukrainian with `gpt-5.6-luna`. Draft text may refine while it streams and
+commits at punctuation or after a short pause.
 
-```sh
-npm i
-```
+## Run locally
 
-```sh
-bun i
-```
-
-### 2. Set up the DB
-
-```sh
-npm run db:push
-```
-
-```sh
-bun db:push
-```
-
-### 3. Run the development server
-
-```sh
+```bash
+cp .env.example .env.local
+npm install
 npm run dev
 ```
 
-```sh
-bun dev
+Add an OpenAI API key to `.env.local`, then open [localhost:3000](http://localhost:3000).
+Microphone access and WebRTC require a secure context outside localhost.
+
+## Commands
+
+```bash
+npm run check
+npm run build
 ```
 
-Open [localhost:3000](http://localhost:3000) in your browser to see the result.
+## Stack
 
-You can start modifying the UI by editing [src/app/page.tsx](./src/app/(app)/page.tsx). The page auto-updates as you edit the file.
+- Next.js 16
+- React 19
+- TypeScript
+- OpenAI Realtime Translation over WebRTC
+- OpenAI Responses streaming for the Ukrainian bridge
 
-### Deployment
-
-To serve your app to users, simply deploy the Next.js app eg. on [Railway](https://railway.app/new) or [Vercel](https://deploy.new/).
-
-To persist data, you'll need a database. Both [Railway](https://docs.railway.app/databases/postgresql) and [Vercel](https://vercel.com/docs/storage/vercel-postgres) provide Postgres DBs.
-
-## Learn More
-
-To learn more about this project, take a look at this [blog post](https://rubriclabs.com/blog/create-rubric-app).
+No database, client SDK, state library, animation runtime, or UI kit.

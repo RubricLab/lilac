@@ -1,3 +1,37 @@
 {
-	"extends": ["@rubriclab/config/biome"]
+	"$schema": "https://biomejs.dev/schemas/2.5.6/schema.json",
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"files": {
+		"includes": [
+			"**",
+			"!!node_modules",
+			"!!.next",
+			"!!.vercel",
+			"!!next-env.d.ts",
+			"!!public/sw.js"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single",
+			"semicolons": "asNeeded"
+		}
+	}
 }
