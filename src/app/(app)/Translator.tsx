@@ -39,11 +39,7 @@ export default function Translator() {
 	const followsTranscriptRef = useRef(true)
 	const session = useTranslationSession()
 	const isUkrainian = targetLanguage === 'uk'
-	const ukrainian = useUkrainianBridge(
-		session.targetTranscript,
-		isUkrainian && session.connectionState !== 'idle',
-		session.sessionId,
-	)
+	const ukrainian = useUkrainianBridge(session.targetTranscript, isUkrainian, session.sessionId)
 	const targetText = isUkrainian ? ukrainian.text : session.targetTranscript
 	const targetSegments = useMemo(
 		() => segmentTranscript(targetText, targetLanguage),

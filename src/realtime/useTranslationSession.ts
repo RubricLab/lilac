@@ -18,6 +18,7 @@ type ClientSecret = {
 
 const clientIdStorageKey = 'lilac.client-id'
 const connectionTimeoutMs = 15_000
+const closeTimeoutMs = 10_000
 
 function getClientId(): string {
 	const existing = window.localStorage.getItem(clientIdStorageKey)
@@ -38,8 +39,12 @@ export function useTranslationSession() {
 	const mediaStreamRef = useRef<MediaStream | null>(null)
 	const peerRef = useRef<RTCPeerConnection | null>(null)
 	const generationRef = useRef(0)
+	const closingRef = useRef(false)
+	const closeTimerRef = useRef<number | null>(null)
 
 	const releaseConnection = useCallback(() => {
+		if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+		closeTimerRef.current = null
 		dataChannelRef.current?.close()
 		dataChannelRef.current = null
 		peerRef.current?.close()
@@ -49,10 +54,33 @@ export function useTranslationSession() {
 	}, [])
 
 	const stop = useCallback(() => {
-		generationRef.current += 1
-		releaseConnection()
+		if (closingRef.current) return
+
+		const dataChannel = dataChannelRef.current
+		for (const track of mediaStreamRef.current?.getTracks() ?? []) track.stop()
+		mediaStreamRef.current = null
 		setError(null)
 		setConnectionState('idle')
+
+		if (dataChannel?.readyState !== 'open') {
+			generationRef.current += 1
+			releaseConnection()
+			return
+		}
+
+		closingRef.current = true
+		try {
+			dataChannel.send(JSON.stringify({ type: 'session.close' }))
+		} catch {
+			generationRef.current += 1
+			releaseConnection()
+			return
+		}
+		closeTimerRef.current = window.setTimeout(() => {
+			if (dataChannel !== dataChannelRef.current) return
+			generationRef.current += 1
+			releaseConnection()
+		}, closeTimeoutMs)
 	}, [releaseConnection])
 
 	const start = useCallback(
@@ -60,6 +88,7 @@ export function useTranslationSession() {
 			generationRef.current += 1
 			const generation = generationRef.current
 			releaseConnection()
+			closingRef.current = false
 			setConnectionState('connecting')
 			setError(null)
 			setSourceTranscript('')
@@ -114,9 +143,11 @@ export function useTranslationSession() {
 					setConnectionState('listening')
 				})
 				dataChannel.addEventListener('error', () => {
+					if (closingRef.current) return
 					fail('The live connection ended. Tap to reconnect.')
 				})
 				dataChannel.addEventListener('close', () => {
+					if (closingRef.current) return
 					fail('The live connection ended. Tap to reconnect.')
 				})
 				dataChannel.addEventListener('message', (event) => {
@@ -148,6 +179,11 @@ export function useTranslationSession() {
 						console.warn(
 							typeof message === 'string' ? message : 'The translation session reported an error.',
 						)
+					}
+
+					if (payload.type === 'session.closed' && closingRef.current) {
+						generationRef.current += 1
+						releaseConnection()
 					}
 				})
 
@@ -194,7 +230,13 @@ export function useTranslationSession() {
 		[releaseConnection],
 	)
 
-	useEffect(() => releaseConnection, [releaseConnection])
+	useEffect(
+		() => () => {
+			generationRef.current += 1
+			releaseConnection()
+		},
+		[releaseConnection],
+	)
 
 	return {
 		connectionState,
