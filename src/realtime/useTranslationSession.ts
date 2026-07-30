@@ -1,13 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { TargetLanguageCode } from '@/lib/languages'
+import type { TranscriptDelta } from '@/realtime/transcript'
 
 export type TranslationConnectionState = 'idle' | 'connecting' | 'listening' | 'error'
 
 type TranslationEvent = {
 	delta?: unknown
+	elapsed_ms?: unknown
 	error?: { message?: unknown }
 	type?: unknown
 }
@@ -29,11 +31,21 @@ function getClientId(): string {
 	return next
 }
 
+function toTranscriptDelta(event: TranslationEvent): TranscriptDelta {
+	return {
+		elapsedMs:
+			typeof event.elapsed_ms === 'number' && Number.isFinite(event.elapsed_ms)
+				? Math.max(0, event.elapsed_ms)
+				: null,
+		text: event.delta as string,
+	}
+}
+
 export function useTranslationSession() {
 	const [connectionState, setConnectionState] = useState<TranslationConnectionState>('idle')
 	const [error, setError] = useState<string | null>(null)
-	const [sourceTranscript, setSourceTranscript] = useState('')
-	const [targetTranscript, setTargetTranscript] = useState('')
+	const [sourceDeltas, setSourceDeltas] = useState<TranscriptDelta[]>([])
+	const [targetDeltas, setTargetDeltas] = useState<TranscriptDelta[]>([])
 	const [sessionId, setSessionId] = useState(0)
 	const dataChannelRef = useRef<RTCDataChannel | null>(null)
 	const mediaStreamRef = useRef<MediaStream | null>(null)
@@ -41,6 +53,14 @@ export function useTranslationSession() {
 	const generationRef = useRef(0)
 	const closingRef = useRef(false)
 	const closeTimerRef = useRef<number | null>(null)
+	const sourceTranscript = useMemo(
+		() => sourceDeltas.map(({ text }) => text).join(''),
+		[sourceDeltas],
+	)
+	const targetTranscript = useMemo(
+		() => targetDeltas.map(({ text }) => text).join(''),
+		[targetDeltas],
+	)
 
 	const releaseConnection = useCallback(() => {
 		if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
@@ -91,8 +111,8 @@ export function useTranslationSession() {
 			closingRef.current = false
 			setConnectionState('connecting')
 			setError(null)
-			setSourceTranscript('')
-			setTargetTranscript('')
+			setSourceDeltas([])
+			setTargetDeltas([])
 			setSessionId((current) => current + 1)
 
 			let localStream: MediaStream | null = null
@@ -164,14 +184,14 @@ export function useTranslationSession() {
 						payload.type === 'session.input_transcript.delta' &&
 						typeof payload.delta === 'string'
 					) {
-						setSourceTranscript((current) => current + payload.delta)
+						setSourceDeltas((current) => [...current, toTranscriptDelta(payload)])
 					}
 
 					if (
 						payload.type === 'session.output_transcript.delta' &&
 						typeof payload.delta === 'string'
 					) {
-						setTargetTranscript((current) => current + payload.delta)
+						setTargetDeltas((current) => [...current, toTranscriptDelta(payload)])
 					}
 
 					if (payload.type === 'error') {
@@ -242,9 +262,11 @@ export function useTranslationSession() {
 		connectionState,
 		error,
 		sessionId,
+		sourceDeltas,
 		sourceTranscript,
 		start,
 		stop,
+		targetDeltas,
 		targetTranscript,
 	}
 }

@@ -8,23 +8,11 @@ import {
 	type TargetLanguageCode,
 	targetLanguages,
 } from '@/lib/languages'
+import { alignTranscript, pairTranscriptText } from '@/realtime/transcript'
 import { useTranslationSession } from '@/realtime/useTranslationSession'
 import { useUkrainianBridge } from '@/realtime/useUkrainianBridge'
 
 const languageStorageKey = 'lilac.target-language'
-
-type TranscriptSegment = {
-	id: number
-	text: string
-}
-
-function segmentTranscript(text: string, locale?: string): TranscriptSegment[] {
-	if (!text.trim()) return []
-	return Array.from(
-		new Intl.Segmenter(locale, { granularity: 'sentence' }).segment(text),
-		({ index, segment }) => ({ id: index, text: segment.trim() }),
-	).filter(({ text: segment }) => segment.length > 0)
-}
 
 function getInitialTargetLanguage(): TargetLanguageCode {
 	if (typeof window === 'undefined') return 'en'
@@ -41,13 +29,19 @@ export default function Translator() {
 	const isUkrainian = targetLanguage === 'uk'
 	const ukrainian = useUkrainianBridge(session.targetTranscript, isUkrainian, session.sessionId)
 	const targetText = isUkrainian ? ukrainian.text : session.targetTranscript
-	const targetSegments = useMemo(
-		() => segmentTranscript(targetText, targetLanguage),
-		[targetLanguage, targetText],
-	)
-	const sourceSegments = useMemo(
-		() => segmentTranscript(session.sourceTranscript),
-		[session.sourceTranscript],
+	const transcriptPairs = useMemo(
+		() =>
+			isUkrainian
+				? pairTranscriptText(session.sourceTranscript, targetText, targetLanguage)
+				: alignTranscript(session.sourceDeltas, session.targetDeltas, targetLanguage),
+		[
+			isUkrainian,
+			session.sourceDeltas,
+			session.sourceTranscript,
+			session.targetDeltas,
+			targetLanguage,
+			targetText,
+		],
 	)
 	const selectedLanguage = getTargetLanguage(targetLanguage)
 	const isActive =
@@ -142,28 +136,36 @@ export default function Translator() {
 				onScroll={handleTranscriptScroll}
 			>
 				<div className="transcript-inner">
-					{targetSegments.length ? (
-						<div className="target-text" lang={targetLanguage} role="log" aria-live="polite">
-							{targetSegments.map((segment, index) => (
-								<p className="target-segment" key={segment.id}>
-									{segment.text}
-									{session.connectionState === 'listening' &&
-									index === targetSegments.length - 1 ? (
-										<span className="stream-caret" aria-hidden="true" />
-									) : null}
-								</p>
+					{transcriptPairs.length ? (
+						<div className="transcript-pairs" role="log" aria-live="polite">
+							{transcriptPairs.map((pair, index) => (
+								<section className="transcript-pair" key={pair.id}>
+									{pair.target ? (
+										<p className="target-segment" lang={targetLanguage}>
+											<span className="visually-hidden">Translation: </span>
+											{pair.target}
+											{session.connectionState === 'listening' &&
+											index === transcriptPairs.length - 1 ? (
+												<span className="stream-caret" aria-hidden="true" />
+											) : null}
+										</p>
+									) : (
+										<p className="target-pending">Translating…</p>
+									)}
+									{pair.source ? (
+										<p className="source-segment">
+											<span className="visually-hidden">Original: </span>
+											{pair.source}
+										</p>
+									) : (
+										<p className="source-pending">Original transcript arriving…</p>
+									)}
+								</section>
 							))}
 						</div>
 					) : (
 						<p className="target-placeholder">{placeholder}</p>
 					)}
-					{sourceSegments.length ? (
-						<section className="source-text" aria-label="Original transcript">
-							{sourceSegments.map((segment) => (
-								<p key={segment.id}>{segment.text}</p>
-							))}
-						</section>
-					) : null}
 					{session.error ? (
 						<p className="error-text" role="alert">
 							{session.error}

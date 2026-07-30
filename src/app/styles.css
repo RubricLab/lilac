@@ -155,17 +155,27 @@ a {
 .transcript-inner {
 	display: flex;
 	flex-direction: column;
-	justify-content: flex-end;
 	width: min(100%, 76rem);
 	min-height: 100%;
 	margin-inline: auto;
 	padding: clamp(2.5rem, 7vh, 6rem) 0.25rem clamp(1.5rem, 4vh, 3rem);
 }
 
-.target-text {
+.transcript-pairs {
 	display: grid;
-	gap: clamp(0.8rem, 2vh, 1.5rem);
 	max-width: 66rem;
+	margin-top: auto;
+}
+
+.transcript-pair {
+	display: grid;
+	gap: clamp(0.65rem, 1.5vh, 0.9rem);
+}
+
+.transcript-pair + .transcript-pair {
+	padding-top: clamp(1.8rem, 4.5vh, 3rem);
+	margin-top: clamp(1.8rem, 4.5vh, 3rem);
+	border-top: 1px solid var(--faint);
 }
 
 .target-segment {
@@ -179,13 +189,13 @@ a {
 	text-wrap: pretty;
 }
 
-.target-segment:not(:last-child) {
+.transcript-pair:not(:last-child) .target-segment {
 	color: color-mix(in srgb, var(--ink) 84%, transparent);
 }
 
 .target-placeholder {
 	max-width: 15ch;
-	margin: 0;
+	margin: auto 0 0;
 	color: var(--muted);
 	font-size: clamp(2.7rem, 6vw, 5.6rem);
 	font-weight: 420;
@@ -194,13 +204,10 @@ a {
 	text-wrap: pretty;
 }
 
-.source-text {
-	display: grid;
-	gap: 0.6rem;
+.source-segment,
+.source-pending {
 	max-width: 62ch;
-	padding-top: clamp(1.4rem, 3.5vh, 2.5rem);
-	margin: clamp(1.4rem, 3.5vh, 2.5rem) 0 0;
-	border-top: 1px solid var(--faint);
+	margin: 0;
 	color: var(--muted);
 	font-size: clamp(1rem, 1.5vw, 1.2rem);
 	font-weight: 430;
@@ -210,8 +217,19 @@ a {
 	text-wrap: pretty;
 }
 
-.source-text p {
+.target-pending {
+	max-width: 34ch;
 	margin: 0;
+	color: var(--muted);
+	font-size: clamp(1.35rem, 2.5vw, 2rem);
+	font-weight: 440;
+	letter-spacing: -0.025em;
+	line-height: 1.15;
+}
+
+.source-pending {
+	font-style: italic;
+	opacity: 0.72;
 }
 
 .error-text {
@@ -338,6 +356,11 @@ a {
 
 	.transcript-inner {
 		padding-block: 2.5rem 1.25rem;
+	}
+
+	.transcript-pair + .transcript-pair {
+		padding-top: 1.65rem;
+		margin-top: 1.65rem;
 	}
 
 	.target-segment {
