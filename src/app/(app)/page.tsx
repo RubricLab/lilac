@@ -1,5 +1,5 @@
-import ToggleRealtime from './ToggleRealtime'
+import Translator from './Translator'
 
 export default function Page() {
-	return <ToggleRealtime />
+	return <Translator />
 }

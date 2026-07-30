@@ -1,38 +1,30 @@
 {
 	"dependencies": {
-		"@prisma/client": "^6.19.0",
-		"@t3-oss/env-nextjs": "^0.13.8",
-		"dotenv": "^17.2.3",
-		"framer-motion": "^12.0.0",
-		"next": "16.0.10",
-		"react": "^19.2.0",
-		"react-dom": "^19.2.0"
+		"next": "16.2.12",
+		"react": "19.2.8",
+		"react-dom": "19.2.8"
 	},
-	"description": "This project was bootstrapped with create-rubric-app",
+	"description": "Ultra-low-noise realtime speech translation",
 	"devDependencies": {
-		"@rubriclab/config": "^0.0.22",
-		"@types/node": "^24.10.1",
-		"@types/react": "^19.2.3",
+		"@biomejs/biome": "2.5.6",
+		"@types/node": "26.1.2",
+		"@types/react": "19.2.17",
 		"@types/react-dom": "^19.2.3",
-		"prisma": "^6.19.0",
-		"typescript": "^5.9.3",
-		"zod": "^4.1.12"
+		"typescript": "6.0.3"
 	},
 	"license": "go nuts",
-	"name": "my-app",
+	"name": "lilac",
+	"overrides": {
+		"postcss": "8.5.25",
+		"sharp": "0.35.3"
+	},
 	"private": true,
 	"scripts": {
-		"bleed": "bun x npm-check-updates -u --dep prod,dev,optional,peer",
 		"build": "next build",
-		"check": "bun x biome check .",
-		"clean": "rm -rf .next && rm -rf node_modules",
-		"db:generate": "prisma generate",
-		"db:push": "bun --env-file=.env prisma generate && prisma db push",
-		"db:seed": "prisma db seed",
-		"db:studio": "prisma studio",
+		"check": "biome check . && tsc --noEmit",
 		"dev": "next dev",
-		"format": "bun x biome check --write .",
+		"format": "biome check --write .",
 		"start": "next start"
 	},
-	"version": "0.0.0"
+	"version": "1.0.0"
 }

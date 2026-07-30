@@ -2,28 +2,28 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		background_color: '#120C1E',
+		background_color: '#131115',
 		display: 'standalone',
 		icons: [
 			{
 				purpose: 'maskable',
 				sizes: '192x192',
 				src: '/icon-192.png',
-				type: 'image/png'
+				type: 'image/png',
 			},
 			{
 				purpose: 'maskable',
 				sizes: '512x512',
 				src: '/icon-512.png',
-				type: 'image/png'
-			}
+				type: 'image/png',
+			},
 		],
 		id: '/',
-		name: 'Lilac Translate',
+		name: 'Lilac',
 		orientation: 'portrait-primary',
 		scope: '/',
 		short_name: 'Lilac',
 		start_url: '/',
-		theme_color: '#120C1E'
+		theme_color: '#131115',
 	}
 }
