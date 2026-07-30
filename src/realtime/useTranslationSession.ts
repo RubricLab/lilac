@@ -17,6 +17,7 @@ type ClientSecret = {
 }
 
 const clientIdStorageKey = 'lilac.client-id'
+const connectionTimeoutMs = 15_000
 
 function getClientId(): string {
 	const existing = window.localStorage.getItem(clientIdStorageKey)
@@ -50,6 +51,7 @@ export function useTranslationSession() {
 	const stop = useCallback(() => {
 		generationRef.current += 1
 		releaseConnection()
+		setError(null)
 		setConnectionState('idle')
 	}, [releaseConnection])
 
@@ -66,28 +68,19 @@ export function useTranslationSession() {
 
 			let localStream: MediaStream | null = null
 			let peer: RTCPeerConnection | null = null
+			let connectionTimer: number | null = null
+
+			const fail = (message: string) => {
+				if (generation !== generationRef.current) return
+				generationRef.current += 1
+				if (connectionTimer !== null) window.clearTimeout(connectionTimer)
+				releaseConnection()
+				setError(message)
+				setConnectionState('error')
+			}
 
 			try {
-				const safetyIdentifier = getClientId()
-				const secretResponse = await fetch('/api/session', {
-					body: JSON.stringify({ safetyIdentifier, targetLanguage }),
-					headers: { 'Content-Type': 'application/json' },
-					method: 'POST',
-				})
-
-				if (!secretResponse.ok) throw new Error(await secretResponse.text())
-				const secretPayload = (await secretResponse.json()) as ClientSecret
-				if (typeof secretPayload.value !== 'string') {
-					throw new Error('OpenAI did not return a client secret.')
-				}
-
-				localStream = await navigator.mediaDevices.getUserMedia({
-					audio: {
-						autoGainControl: true,
-						echoCancellation: true,
-						noiseSuppression: true,
-					},
-				})
+				localStream = await navigator.mediaDevices.getUserMedia({ audio: true })
 
 				if (generation !== generationRef.current) {
 					for (const track of localStream.getTracks()) track.stop()
@@ -95,6 +88,20 @@ export function useTranslationSession() {
 				}
 
 				mediaStreamRef.current = localStream
+
+				const secretResponse = await fetch('/api/session', {
+					body: JSON.stringify({ safetyIdentifier: getClientId(), targetLanguage }),
+					headers: { 'Content-Type': 'application/json' },
+					method: 'POST',
+				})
+
+				if (!secretResponse.ok) throw new Error('Lilac could not open a translation session.')
+				const secretPayload = (await secretResponse.json()) as ClientSecret
+				if (typeof secretPayload.value !== 'string') {
+					throw new Error('Lilac could not open a translation session.')
+				}
+				if (generation !== generationRef.current) return
+
 				peer = new RTCPeerConnection()
 				peerRef.current = peer
 				for (const track of localStream.getAudioTracks()) peer.addTrack(track, localStream)
@@ -102,7 +109,15 @@ export function useTranslationSession() {
 				const dataChannel = peer.createDataChannel('oai-events')
 				dataChannelRef.current = dataChannel
 				dataChannel.addEventListener('open', () => {
-					if (generation === generationRef.current) setConnectionState('listening')
+					if (generation !== generationRef.current) return
+					if (connectionTimer !== null) window.clearTimeout(connectionTimer)
+					setConnectionState('listening')
+				})
+				dataChannel.addEventListener('error', () => {
+					fail('The live connection ended. Tap to reconnect.')
+				})
+				dataChannel.addEventListener('close', () => {
+					fail('The live connection ended. Tap to reconnect.')
 				})
 				dataChannel.addEventListener('message', (event) => {
 					if (generation !== generationRef.current || typeof event.data !== 'string') return
@@ -130,7 +145,7 @@ export function useTranslationSession() {
 
 					if (payload.type === 'error') {
 						const message = payload.error?.message
-						setError(
+						console.warn(
 							typeof message === 'string' ? message : 'The translation session reported an error.',
 						)
 					}
@@ -138,12 +153,13 @@ export function useTranslationSession() {
 
 				peer.addEventListener('connectionstatechange', () => {
 					if (generation !== generationRef.current) return
-					if (peer?.connectionState === 'connected') setConnectionState('listening')
-					if (peer?.connectionState === 'failed' || peer?.connectionState === 'disconnected') {
-						setError('The live connection was interrupted.')
-						setConnectionState('error')
-					}
+					if (peer?.connectionState === 'failed')
+						fail('The live connection ended. Tap to reconnect.')
 				})
+				connectionTimer = window.setTimeout(
+					() => fail('The connection timed out. Tap to try again.'),
+					connectionTimeoutMs,
+				)
 
 				const offer = await peer.createOffer()
 				await peer.setLocalDescription(offer)
@@ -156,7 +172,7 @@ export function useTranslationSession() {
 					method: 'POST',
 				})
 
-				if (!callResponse.ok) throw new Error(await callResponse.text())
+				if (!callResponse.ok) throw new Error('Lilac could not open a translation session.')
 				if (generation !== generationRef.current) return
 
 				await peer.setRemoteDescription({
@@ -165,11 +181,14 @@ export function useTranslationSession() {
 				})
 			} catch (cause) {
 				if (generation !== generationRef.current) return
-				peer?.close()
-				for (const track of localStream?.getTracks() ?? []) track.stop()
-				const message = cause instanceof Error ? cause.message : 'Lilac could not start listening.'
-				setError(message)
-				setConnectionState('error')
+				const denied = cause instanceof DOMException && cause.name === 'NotAllowedError'
+				fail(
+					denied
+						? 'Allow microphone access, then try again.'
+						: cause instanceof Error
+							? cause.message
+							: 'Lilac could not start listening.',
+				)
 			}
 		},
 		[releaseConnection],

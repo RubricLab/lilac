@@ -38,7 +38,6 @@ export async function POST(request: Request) {
 			session: {
 				audio: {
 					input: {
-						noise_reduction: { type: 'far_field' },
 						transcription: { model: 'gpt-realtime-whisper' },
 					},
 					output: { language: targetLanguage },

@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-const idleCommitDelayMs = 720
+const idleCommitDelayMs = 520
+const retryDelayMs = 1_500
 
 function appendTranslation(prefix: string, addition: string): string {
 	const cleanAddition = addition.trim()
@@ -21,91 +22,97 @@ function getClientId(): string {
 	return window.localStorage.getItem('lilac.client-id') ?? ''
 }
 
+function clearTimer(timer: { current: number | null }) {
+	if (timer.current !== null) window.clearTimeout(timer.current)
+	timer.current = null
+}
+
 export function useUkrainianBridge(russian: string, enabled: boolean, resetKey: number) {
 	const [committed, setCommitted] = useState('')
 	const [draft, setDraft] = useState('')
 	const [error, setError] = useState<string | null>(null)
+	const sourceRef = useRef('')
+	const cursorRef = useRef(0)
 	const committedRef = useRef('')
-	const committedSourceIndexRef = useRef(0)
-	const draftRef = useRef('')
-	const draftSourceRef = useRef('')
+	const busyRef = useRef(false)
 	const generationRef = useRef(0)
-	const idleTimerRef = useRef<number | null>(null)
-	const inFlightRef = useRef(false)
 	const lastInputAtRef = useRef(0)
-	const russianRef = useRef(russian)
+	const timerRef = useRef<number | null>(null)
+	const abortRef = useRef<AbortController | null>(null)
 
-	const commitDraft = useCallback(() => {
-		if (!draftRef.current || draftSourceRef.current !== russianRef.current) return false
-		const next = appendTranslation(committedRef.current, draftRef.current)
-		committedRef.current = next
-		committedSourceIndexRef.current = russianRef.current.length
-		draftRef.current = ''
-		draftSourceRef.current = ''
-		setCommitted(next)
-		setDraft('')
-		return true
-	}, [])
+	const translateRef = useRef<() => Promise<void>>(async () => {})
+	translateRef.current = async () => {
+		if (!enabled || busyRef.current) return
 
-	const translateLatestRef = useRef<() => Promise<void>>(async () => {})
-	translateLatestRef.current = async () => {
-		if (!enabled || inFlightRef.current) return
-		const source = russianRef.current
-		const current = source.slice(committedSourceIndexRef.current)
+		const source = sourceRef.current
+		const start = cursorRef.current
+		const end = source.length
+		const current = source.slice(start, end)
 		if (!current.trim()) return
 
 		const generation = generationRef.current
-		const sourceIndex = committedSourceIndexRef.current
-		const previousRussian = source.slice(Math.max(0, sourceIndex - 600), sourceIndex)
-		const previousUkrainian = committedRef.current.slice(-600)
-		inFlightRef.current = true
+		const controller = new AbortController()
+		busyRef.current = true
+		abortRef.current = controller
 		setError(null)
 
+		let nextDraft = ''
+		let completed = false
 		try {
 			const response = await fetch('/api/ukrainian', {
 				body: JSON.stringify({
 					current,
-					previousRussian,
-					previousUkrainian,
+					previousRussian: source.slice(Math.max(0, start - 600), start),
+					previousUkrainian: committedRef.current.slice(-600),
 					safetyIdentifier: getClientId(),
 				}),
 				headers: { 'Content-Type': 'application/json' },
 				method: 'POST',
+				signal: controller.signal,
 			})
 
-			if (!response.ok || !response.body) throw new Error(await response.text())
+			if (!response.ok || !response.body) throw new Error('Ukrainian text is delayed.')
 
 			const reader = response.body.getReader()
 			const decoder = new TextDecoder()
-			let nextDraft = ''
 			while (true) {
 				const { done, value } = await reader.read()
 				if (done) break
 				nextDraft += decoder.decode(value, { stream: true })
 				if (generation !== generationRef.current) return
-				draftRef.current = nextDraft
-				draftSourceRef.current = source
 				setDraft(nextDraft)
 			}
 
 			nextDraft += decoder.decode()
 			if (generation !== generationRef.current) return
-			draftRef.current = nextDraft
-			draftSourceRef.current = source
-			setDraft(nextDraft)
+			if (!nextDraft.trim()) throw new Error('Ukrainian text is delayed.')
+
+			const nextCommitted = appendTranslation(committedRef.current, nextDraft)
+			committedRef.current = nextCommitted
+			cursorRef.current = end
+			setCommitted(nextCommitted)
+			setDraft('')
+			completed = true
 		} catch (cause) {
-			if (generation === generationRef.current) {
-				setError(cause instanceof Error ? cause.message : 'Ukrainian translation is delayed.')
+			if (
+				generation === generationRef.current &&
+				!(cause instanceof DOMException && cause.name === 'AbortError')
+			) {
+				setError('Ukrainian text is delayed.')
 			}
 		} finally {
 			if (generation === generationRef.current) {
-				inFlightRef.current = false
-				const sourceIsCurrent = draftSourceRef.current === russianRef.current
-				const hasBeenIdle = Date.now() - lastInputAtRef.current >= idleCommitDelayMs
-				if (sourceIsCurrent && (endsAtStrongBoundary(russianRef.current) || hasBeenIdle)) {
-					commitDraft()
+				busyRef.current = false
+				abortRef.current = null
+				const remaining = sourceRef.current.slice(cursorRef.current)
+				if (remaining.trim()) {
+					const idleDelay = Math.max(0, idleCommitDelayMs - (Date.now() - lastInputAtRef.current))
+					clearTimer(timerRef)
+					timerRef.current = window.setTimeout(
+						() => void translateRef.current(),
+						completed && endsAtStrongBoundary(remaining) ? 0 : completed ? idleDelay : retryDelayMs,
+					)
 				}
-				if (russianRef.current !== source) void translateLatestRef.current()
 			}
 		}
 	}
@@ -113,37 +120,43 @@ export function useUkrainianBridge(russian: string, enabled: boolean, resetKey: 
 	useEffect(() => {
 		void resetKey
 		generationRef.current += 1
+		abortRef.current?.abort()
+		clearTimer(timerRef)
+		sourceRef.current = ''
+		cursorRef.current = 0
 		committedRef.current = ''
-		committedSourceIndexRef.current = 0
-		draftRef.current = ''
-		draftSourceRef.current = ''
-		inFlightRef.current = false
+		busyRef.current = false
 		setCommitted('')
 		setDraft('')
 		setError(null)
 	}, [resetKey])
 
 	useEffect(() => {
-		russianRef.current = russian
+		if (enabled) return
+		generationRef.current += 1
+		abortRef.current?.abort()
+		clearTimer(timerRef)
+		busyRef.current = false
+	}, [enabled])
+
+	useEffect(() => {
+		sourceRef.current = russian
 		if (!enabled || !russian.trim()) return
+
 		lastInputAtRef.current = Date.now()
-		void translateLatestRef.current()
-
-		if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current)
-		idleTimerRef.current = window.setTimeout(() => {
-			idleTimerRef.current = null
-			if (!commitDraft() && !inFlightRef.current) void translateLatestRef.current()
-		}, idleCommitDelayMs)
-
-		return () => {
-			if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current)
-		}
-	}, [commitDraft, enabled, russian])
+		const pending = russian.slice(cursorRef.current)
+		clearTimer(timerRef)
+		timerRef.current = window.setTimeout(
+			() => void translateRef.current(),
+			endsAtStrongBoundary(pending) ? 0 : idleCommitDelayMs,
+		)
+	}, [enabled, russian])
 
 	useEffect(
 		() => () => {
 			generationRef.current += 1
-			if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current)
+			abortRef.current?.abort()
+			clearTimer(timerRef)
 		},
 		[],
 	)
